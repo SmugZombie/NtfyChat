@@ -6,14 +6,16 @@ import json
 import requests
 import threading
 from typing import Callable, Optional
+from encryption import encrypt_message, decrypt_message
 
 class NtfyClient:
-    def __init__(self, server_url: str, username: str, message_callback: Callable):
+    def __init__(self, server_url: str, username: str, message_callback: Callable, encryption_key: str = None):
         self.server_url = server_url.rstrip('/')
         self.username = username
         self.message_callback = message_callback
         self.subscriptions = {}  # topic -> (thread, stop_event)
         self.running = True
+        self.encryption_key = encryption_key
         
     def subscribe(self, topic: str):
         """Subscribe to an NTFY topic"""
@@ -58,11 +60,17 @@ class NtfyClient:
                                     message_user = message_data.get('user', '')
                                     is_outgoing = message_user == self.username
                                     
+                                    # Try to decrypt the message if we have a key
+                                    raw_message = message_data.get('message', '')
+                                    decrypted_message = raw_message
+                                    if self.encryption_key:
+                                        decrypted_message = decrypt_message(raw_message, self.encryption_key)
+                                    
                                     # Call callback with message data
                                     if self.message_callback and not stop_event.is_set():
                                         self.message_callback({
                                             'user': message_user,
-                                            'message': message_data.get('message', ''),
+                                            'message': decrypted_message,
                                             'is_outgoing': is_outgoing,
                                             'topic': topic
                                         })
@@ -107,10 +115,15 @@ class NtfyClient:
         """Publish a message to an NTFY topic"""
         publish_url = f"{self.server_url}/{topic}"
         
+        # Encrypt the message if we have an encryption key
+        message_to_send = message
+        if self.encryption_key:
+            message_to_send = encrypt_message(message, self.encryption_key)
+        
         # Format message as JSON
         message_data = {
             'user': self.username,
-            'message': message
+            'message': message_to_send
         }
         
         headers = {

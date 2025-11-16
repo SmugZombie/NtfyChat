@@ -45,7 +45,8 @@ class NtfyChat:
         
         # Initialize NTFY client
         server_url = self.config.get_server_url()
-        self.client = NtfyClient(server_url, username, self.on_message)
+        encryption_key = self.config.get_encryption_key()
+        self.client = NtfyClient(server_url, username, self.on_message, encryption_key)
         self.command_handler = CommandHandler(self.client, self.config, self.ui, self)
     
     def on_message(self, message_data):
