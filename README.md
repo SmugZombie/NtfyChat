@@ -9,6 +9,7 @@ A fun, colorful CLI chat application that uses NTFY topics as chat rooms. Chat w
 - 🏠 **Multiple Chat Rooms** - Join any NTFY topic as a chat room
 - ⚡ **Real-time Messaging** - Instant message delivery using NTFY's real-time capabilities
 - 🔔 **Mention Detection** - Get highlighted notifications when someone mentions you
+- 🔐 **Optional Encryption** - Encrypt messages with a shared key for private conversations
 - 🎯 **IRC-like Commands** - Familiar commands like `/join`, `/leave`, `/nick`, etc.
 - ⚙️ **Configurable** - Use public ntfy.sh or your own NTFY server
 
@@ -90,6 +91,7 @@ Hello everyone!
 - `/room` - Show the current room name
 - `/users` - Show info about users (NTFY doesn't maintain user lists)
 - `/server [url]` - Show or set the NTFY server URL (default: https://ntfy.sh)
+- `/key [password]` - Set or remove encryption key (use `/key clear` to disable)
 - `/help` - Show help message
 - `/quit` or `/exit` - Exit the application
 
@@ -121,6 +123,27 @@ Configuration is stored in `~/.ntfychat/config.json`. You can manually edit this
 
 - Change username: `/nick newusername`
 - Change server: `/server https://your-ntfy-server.com`
+- Set encryption key: `/key <password>`
+- Remove encryption: `/key clear`
+
+## Encryption
+
+NTFY Chat supports optional end-to-end encryption for private conversations:
+
+- **Setting a Key**: Use `/key <password>` to enable encryption. All outbound messages will be encrypted.
+- **Shared Keys**: All users in a room must use the same encryption key to communicate.
+- **Mixed Mode**: If you have a key set but receive a plaintext message, you can still read it. If you receive an encrypted message without a key (or with the wrong key), it will appear as gibberish.
+- **Changing Keys**: You can change or remove your encryption key at any time with `/key <new_password>` or `/key clear`.
+- **Key Storage**: Encryption keys are stored in your config file (`~/.ntfychat/config.json`).
+
+**Example:**
+```
+> /key secret123
+✓ Encryption key set. Messages will now be encrypted.
+ℹ Note: All users in the room need the same key to communicate.
+> Hello!
+[14:30:20] → <alice> Hello!  (encrypted)
+```
 
 ## How It Works
 
@@ -137,7 +160,7 @@ Configuration is stored in `~/.ntfychat/config.json`. You can manually edit this
 ## Dependencies
 
 - `requests` - HTTP library for NTFY API calls
-- `sseclient-py` - Server-Sent Events client for real-time updates
+- `cryptography` - Encryption library for message encryption/decryption
 
 ## Troubleshooting
 

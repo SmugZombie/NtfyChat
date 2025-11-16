@@ -56,4 +56,18 @@ class Config:
     def get_config_path(self):
         """Get the path to the config directory"""
         return str(self.config_dir)
+    
+    def get_encryption_key(self):
+        """Get the encryption key"""
+        return self._config.get('encryption_key')
+    
+    def set_encryption_key(self, key: str):
+        """Set the encryption key. Pass empty string or None to remove."""
+        if not key or not key.strip():
+            # Remove encryption key
+            if 'encryption_key' in self._config:
+                del self._config['encryption_key']
+        else:
+            self._config['encryption_key'] = key.strip()
+        self._save_config()
 

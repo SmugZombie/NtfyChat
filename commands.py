@@ -22,6 +22,8 @@ class CommandHandler:
             'server': self.cmd_server,
             'room': self.cmd_room,
             'whoami': self.cmd_whoami,
+            'key': self.cmd_key,
+            'encrypt': self.cmd_key,  # Alias
         }
     
     def handle_command(self, command_string: str):
@@ -54,6 +56,7 @@ class CommandHandler:
 {self.ui.colorize('/room', 'bright_white')}            - Show current room name
 {self.ui.colorize('/users', 'bright_white')}          - List users (if supported)
 {self.ui.colorize('/server [url]', 'bright_white')}   - Show or set NTFY server URL
+{self.ui.colorize('/key [password]', 'bright_white')} - Set or remove encryption key
 {self.ui.colorize('/help', 'bright_white')}            - Show this help message
 {self.ui.colorize('/quit', 'bright_white')}            - Exit the application
 {self.ui.colorize('/exit', 'bright_white')}            - Exit the application (alias)
@@ -103,12 +106,15 @@ class CommandHandler:
         username = self.config.get_username()
         server_url = self.config.get_server_url()
         room = self.app.current_room or "None"
+        encryption_key = self.config.get_encryption_key()
+        key_status = self.ui.colorize("Set", 'green') if encryption_key else self.ui.colorize("Not set", 'yellow')
         
         info = f"""
 {self.ui.colorize('User Information:', 'bright_cyan')}
   Username: {self.ui.colorize(username, 'bright_white')}
   Server:   {self.ui.colorize(server_url, 'bright_white')}
   Room:     {self.ui.colorize(room, 'bright_white')}
+  Encryption: {key_status}
 """
         print(info)
     
@@ -141,6 +147,41 @@ class CommandHandler:
             # Show current server URL
             server_url = self.config.get_server_url()
             self.ui.print_info(f"NTFY Server: {self.ui.colorize(server_url, 'cyan')}")
+    
+    def cmd_key(self, args: str):
+        """Set or remove encryption key"""
+        if args and args.strip():
+            new_key = args.strip()
+            # Allow "clear" to remove encryption
+            if new_key.lower() == 'clear':
+                try:
+                    self.config.set_encryption_key('')
+                    self.client.encryption_key = None
+                    self.ui.print_success("Encryption disabled. Messages will be sent in plain text.")
+                except Exception as e:
+                    self.ui.print_error(f"Failed to remove encryption key: {e}")
+            else:
+                # Set encryption key
+                try:
+                    old_key = self.config.get_encryption_key()
+                    self.config.set_encryption_key(new_key)
+                    self.client.encryption_key = new_key
+                    if old_key:
+                        self.ui.print_success(f"Encryption key updated. Messages will now be encrypted.")
+                    else:
+                        self.ui.print_success(f"Encryption key set. Messages will now be encrypted.")
+                    self.ui.print_info("Note: All users in the room need the same key to communicate.")
+                except Exception as e:
+                    self.ui.print_error(f"Failed to set encryption key: {e}")
+        else:
+            # Show current encryption status
+            encryption_key = self.config.get_encryption_key()
+            if encryption_key:
+                self.ui.print_info(f"Encryption: {self.ui.colorize('Enabled', 'green')}")
+                self.ui.print_info("Use '/key clear' to disable encryption")
+            else:
+                self.ui.print_info(f"Encryption: {self.ui.colorize('Disabled', 'yellow')}")
+                self.ui.print_info("Use '/key <password>' to enable encryption")
     
     def cmd_quit(self, args: str):
         """Quit the application"""
